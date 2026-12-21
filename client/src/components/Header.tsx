@@ -1,9 +1,10 @@
-import { Bell, BellOff, LogIn, LogOut, Radio, ShieldCheck, Wifi, WifiOff } from 'lucide-react';
+import { Bell, BellOff, LogIn, LogOut, Radio, ShieldCheck, Sparkles, Wifi, WifiOff } from 'lucide-react';
 import { User } from '../types';
 
 interface HeaderProps {
   wsStatus: 'connected' | 'connecting' | 'offline';
   isOnline: boolean;
+  aiProvider: string;
   notificationsEnabled: boolean;
   onToggleNotifications: () => void;
   user: User | null;
@@ -14,6 +15,7 @@ interface HeaderProps {
 export function Header({
   wsStatus,
   isOnline,
+  aiProvider,
   notificationsEnabled,
   onToggleNotifications,
   user,
@@ -44,6 +46,25 @@ export function Header({
         </div>
 
         <div className="flex items-center gap-2">
+          {/* AI Provider badge */}
+          <span
+            title={`AI engine: ${aiProvider}`}
+            className={`hidden items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium ring-1 md:inline-flex ${
+              aiProvider !== 'deterministic'
+                ? 'bg-violet-500/15 text-violet-300 ring-violet-500/30'
+                : 'bg-slate-800 text-slate-400 ring-slate-700'
+            }`}
+          >
+            <Sparkles className="h-3 w-3" aria-hidden="true" />
+            {aiProvider === 'gemini'
+              ? 'Gemini AI Live'
+              : aiProvider === 'groq'
+                ? 'Groq AI Live'
+                : aiProvider === 'openrouter'
+                  ? 'OpenRouter AI'
+                  : 'Grounded Engine'}
+          </span>
+
           {/* Connection status badge */}
           <div
             role="status"

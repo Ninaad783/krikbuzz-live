@@ -71,6 +71,7 @@ export function App() {
   const [notificationsEnabled, setNotificationsEnabled] = useState(
     typeof Notification !== 'undefined' && Notification.permission === 'granted'
   );
+  const [aiProvider, setAiProvider] = useState<string>('deterministic');
 
   const lastSeqRef = useRef<number>(0);
   const notificationsRef = useRef(notificationsEnabled);
@@ -123,10 +124,12 @@ export function App() {
       setLoading(true);
       await refreshMatchState();
       try {
-        const [lbRes, chatRes] = await Promise.all([
+        const [healthRes, lbRes, chatRes] = await Promise.all([
+          api.getHealth(),
           api.getLeaderboard(MATCH_ID),
           api.getChat(MATCH_ID),
         ]);
+        setAiProvider(healthRes.aiProvider);
         setLeaderboard(lbRes.leaderboard);
         setChatMessages(chatRes.messages);
         if (token) {
@@ -284,6 +287,7 @@ export function App() {
       <Header
         wsStatus={wsStatus}
         isOnline={isOnline}
+        aiProvider={aiProvider}
         notificationsEnabled={notificationsEnabled}
         onToggleNotifications={() => void handleToggleNotifications()}
         user={user}

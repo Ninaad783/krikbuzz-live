@@ -219,7 +219,17 @@ export function AskMatchPanel({ matchId, token }: AskMatchPanelProps) {
           >
             <div className="font-semibold text-emerald-300">Q: {turn.question}</div>
             <p className="mt-1 leading-relaxed text-slate-200">{turn.answer}</p>
-            <div className="mt-1 text-[10px] text-slate-500">Verified via {turn.provider}</div>
+          <div className="mt-1 flex items-center gap-1.5 text-[10px] text-slate-500">
+              <span
+                className={`rounded px-1.5 py-0.5 font-medium ${
+                  turn.provider === 'llm-verified'
+                    ? 'bg-violet-500/15 text-violet-300'
+                    : 'bg-slate-800 text-slate-400'
+                }`}
+              >
+                {turn.provider === 'llm-verified' ? 'Gemini AI · Data-Verified' : turn.provider}
+              </span>
+            </div>
           </div>
         ))}
       </div>

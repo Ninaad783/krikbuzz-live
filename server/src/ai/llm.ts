@@ -44,7 +44,11 @@ export async function callLlm(
         body: JSON.stringify({
           ...(systemMsg ? { systemInstruction: { parts: [{ text: systemMsg }] } } : {}),
           contents: [{ role: 'user', parts: [{ text: userText }] }],
-          generationConfig: { maxOutputTokens: maxTokens, temperature },
+          generationConfig: {
+            maxOutputTokens: maxTokens,
+            temperature,
+            ...(config.geminiModel.includes('2.5') ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
+          },
         }),
       });
       if (!res.ok) return null;

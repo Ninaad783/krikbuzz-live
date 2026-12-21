@@ -171,15 +171,15 @@ function isOutOfScope(question: string): boolean {
   return OUT_OF_SCOPE_PATTERNS.some((p) => p.test(question));
 }
 
-function collectAllowedNumbers(obj: unknown, set = new Set<string>()): Set<string> {
-  if (typeof obj === 'number') {
-    set.add(String(obj));
-    set.add(String(Math.floor(obj)));
+function collectAllowedNumbers(obj: unknown, set = new Set<number>()): Set<number> {
+  if (typeof obj === 'number' && Number.isFinite(obj)) {
+    set.add(obj);
+    set.add(Math.floor(obj));
     return set;
   }
   if (typeof obj === 'string') {
     const nums = obj.match(/\d+(?:\.\d+)?/g);
-    if (nums) nums.forEach((n) => set.add(n));
+    if (nums) nums.forEach((n) => set.add(Number(n)));
     return set;
   }
   if (Array.isArray(obj)) {
@@ -194,11 +194,12 @@ function collectAllowedNumbers(obj: unknown, set = new Set<string>()): Set<strin
 
 function hasUngroundedNumbers(answer: string, facts: GroundedMatchFacts): boolean {
   const allowed = collectAllowedNumbers(facts);
-  // Common cricket structural constants (4s, 6s, 1st/2nd innings, 0)
-  ['0', '1', '2', '3', '4', '6', '10'].forEach((n) => allowed.add(n));
+  // Common cricket structural constants (0,1,2,3,4,6,10)
+  [0, 1, 2, 3, 4, 6, 10].forEach((n) => allowed.add(n));
   const found = answer.match(/\d+(?:\.\d+)?/g) ?? [];
-  for (const num of found) {
-    if (!allowed.has(num)) {
+  for (const raw of found) {
+    const val = Number(raw);
+    if (!allowed.has(val)) {
       return true;
     }
   }

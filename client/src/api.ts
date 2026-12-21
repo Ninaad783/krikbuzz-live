@@ -39,6 +39,9 @@ async function request<T>(
 }
 
 export const api = {
+  getHealth() {
+    return request<{ status: string; aiProvider: string; pubsub: string }>('/api/health');
+  },
   signup(email: string, password: string, name: string) {
     return request<{ token: string; user: User }>('/api/auth/signup', {
       method: 'POST',
