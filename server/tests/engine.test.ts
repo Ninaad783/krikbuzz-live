@@ -96,4 +96,23 @@ describe('Cricket Engine Unit Tests', () => {
     expect(scorePrediction('6-10', 14)).toEqual({ actualBucket: '11+', points: 3 });
     expect(scorePrediction('11+', 2)).toEqual({ actualBucket: '0-5', points: 0 });
   });
+
+  it('computes active partnership, last over summary, and excludes byes/leg-byes from bowler runs', () => {
+    const balls: BallRecord[] = [
+      makeBall({ seq: 1, over: 1, ballInOver: 1, runs: 4, batterRuns: 4, legalBallCount: 1 }),
+      makeBall({ seq: 2, over: 1, ballInOver: 2, runs: 1, batterRuns: 0, extraRuns: 1, extraType: 'legbye', legalBallCount: 2 }),
+      makeBall({ seq: 3, over: 1, ballInOver: 3, runs: 2, batterRuns: 2, legalBallCount: 3 }),
+      makeBall({ seq: 4, over: 1, ballInOver: 4, runs: 0, isWicket: true, wicketType: 'bowled', dismissedPlayer: 'Rohit Sharma', legalBallCount: 4 }),
+      makeBall({ seq: 5, over: 1, ballInOver: 5, batter: 'Virat Kohli', nonStriker: 'Yashasvi Jaiswal', runs: 6, batterRuns: 6, legalBallCount: 5 }),
+      makeBall({ seq: 6, over: 1, ballInOver: 6, batter: 'Virat Kohli', nonStriker: 'Yashasvi Jaiswal', runs: 1, batterRuns: 1, legalBallCount: 6 }),
+    ];
+
+    const card = computeInningsScorecard(1, INDIA_TEAM, AUSTRALIA_TEAM, balls, 6);
+    expect(card.runs).toBe(14);
+    expect(card.overs).toBe('1.0');
+    expect(card.extras.legByes).toBe(1);
+    expect(card.bowlers[0].runs).toBe(13); // 1 leg-bye not charged to bowler
+    expect(card.partnership).toMatchObject({ runs: 7, balls: 2 });
+    expect(card.lastOverSummary).toMatchObject({ over: 1, runs: 14, wickets: 1 });
+  });
 });

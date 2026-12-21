@@ -82,6 +82,22 @@ export interface BowlerStat {
   bowlingNow: boolean;
 }
 
+export interface PartnershipInfo {
+  runs: number;
+  balls: number;
+  batter1: string;
+  batter1Runs: number;
+  batter2: string;
+  batter2Runs: number;
+}
+
+export interface LastOverSummary {
+  over: number;
+  runs: number;
+  wickets: number;
+  balls: string[];
+}
+
 export interface InningsScorecard {
   innings: 1 | 2;
   battingTeam: TeamInfo;
@@ -101,10 +117,52 @@ export interface InningsScorecard {
   batters: BatterStat[];
   bowlers: BowlerStat[];
   currentOverBalls: BallRecord[];
+  partnership: PartnershipInfo | null;
+  lastOverSummary: LastOverSummary | null;
   fallOfWickets: Array<{ wicket: number; score: number; over: string; batter: string }>;
   completed: boolean;
   target?: number;
   requiredRunRate?: number;
+}
+
+export interface AdminStats {
+  health: {
+    status: string;
+    dbDialect: string;
+    pubsubMode: string;
+    aiProvider: string;
+    connectedWsClients: number;
+    matchWsClients: number;
+  };
+  simulator: {
+    running: boolean;
+    paused: boolean;
+    intervalMs: number;
+    matchId: string;
+  };
+  match: {
+    id: string;
+    title: string;
+    cycle: number;
+    statusText: string;
+    lastSeq: number;
+    currentInnings: 1 | 2;
+    currentOver: number;
+  } | null;
+  overview: {
+    totalBalls: number;
+    totalUsers: number;
+    predictions: { total: number; pending: number; scored: number };
+    chatMessages: number;
+  };
+  moderation: {
+    allowed: number;
+    blocked: number;
+    spamBlocked: number;
+    recentBlocked: Array<{ userName: string; reason: string; at: string }>;
+  };
+  topPredictors: LeaderboardEntry[];
+  recentBalls: BallRecord[];
 }
 
 export interface InningsSummary {

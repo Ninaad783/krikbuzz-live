@@ -185,6 +185,67 @@ export function computeInningsScorecard(
     ? innBalls.filter((b) => b.over === Math.max(1, Math.ceil(legalBalls / 6)))
     : innBalls.filter((b) => b.over === currentOverIndex);
 
+  // Compute current/active partnership from balls since the last wicket
+  let partnership: InningsScorecard['partnership'] = null;
+  if (innBalls.length > 0) {
+    let lastWicketIdx = -1;
+    for (let i = innBalls.length - 1; i >= 0; i--) {
+      if (innBalls[i].isWicket) {
+        lastWicketIdx = i;
+        break;
+      }
+    }
+    const partnerBalls = innBalls.slice(lastWicketIdx + 1);
+    const activeCrease = getNextCreaseState(battingTeam, bowlingTeam, innBalls);
+    const b1 = activeCrease.striker;
+    const b2 = activeCrease.nonStriker;
+    let pRuns = 0;
+    let pBalls = 0;
+    let b1Runs = 0;
+    let b2Runs = 0;
+    for (const pb of partnerBalls) {
+      pRuns += pb.runs;
+      if (pb.extraType !== 'wide') pBalls += 1;
+      if (pb.batter === b1) b1Runs += pb.batterRuns;
+      else if (pb.batter === b2) b2Runs += pb.batterRuns;
+    }
+    partnership = {
+      runs: pRuns,
+      balls: pBalls,
+      batter1: b1,
+      batter1Runs: b1Runs,
+      batter2: b2,
+      batter2Runs: b2Runs,
+    };
+  }
+
+  // Compute last completed over summary
+  let lastOverSummary: InningsScorecard['lastOverSummary'] = null;
+  const lastCompletedOverNum = completed
+    ? Math.max(1, Math.ceil(legalBalls / 6))
+    : Math.floor(legalBalls / 6);
+  if (lastCompletedOverNum >= 1 && innBalls.some((b) => b.over === lastCompletedOverNum)) {
+    const prevOverBalls = innBalls.filter((b) => b.over === lastCompletedOverNum);
+    lastOverSummary = {
+      over: lastCompletedOverNum,
+      runs: prevOverBalls.reduce((s, b) => s + b.runs, 0),
+      wickets: prevOverBalls.filter((b) => b.isWicket).length,
+      balls: prevOverBalls.map((b) =>
+        b.isWicket
+          ? 'W'
+          : b.extraType === 'wide'
+            ? `${b.runs}wd`
+            : b.extraType === 'noball'
+              ? `${b.runs}nb`
+              : b.extraType === 'bye'
+                ? `${b.runs}b`
+                : b.extraType === 'legbye'
+                  ? `${b.runs}lb`
+                  : String(b.runs)
+      ),
+    };
+  }
+
   let requiredRunRate: number | undefined;
   if (typeof target === 'number' && !completed) {
     const remainingRuns = Math.max(0, target - runs);
@@ -205,6 +266,8 @@ export function computeInningsScorecard(
     batters: batterOrder.map((n) => batterMap.get(n)!),
     bowlers: bowlerOrder.map((n) => bowlerMap.get(n)!),
     currentOverBalls,
+    partnership,
+    lastOverSummary,
     fallOfWickets,
     completed,
     target,
@@ -402,6 +465,28 @@ export function generateRealisticBallOutcome(forcedCode?: string): GeneratedOutc
           wicketType: 'none',
           shot: 'overstepped front foot no-ball',
         };
+      case 'B':
+        return {
+          runs: 1,
+          batterRuns: 0,
+          extraRuns: 1,
+          extraType: 'bye',
+          isLegal: true,
+          isWicket: false,
+          wicketType: 'none',
+          shot: 'beaten past the keeper for a bye',
+        };
+      case 'LB':
+        return {
+          runs: 1,
+          batterRuns: 0,
+          extraRuns: 1,
+          extraType: 'legbye',
+          isLegal: true,
+          isWicket: false,
+          wicketType: 'none',
+          shot: 'deflected off the pads for a leg-bye',
+        };
       case '0':
       case '1':
       case '2':
@@ -424,13 +509,19 @@ export function generateRealisticBallOutcome(forcedCode?: string): GeneratedOutc
   }
 
   const roll = Math.random();
-  if (roll < 0.05) {
+  if (roll < 0.04) {
     return generateRealisticBallOutcome('WD');
   }
-  if (roll < 0.08) {
+  if (roll < 0.065) {
     return generateRealisticBallOutcome('NB');
   }
-  if (roll < 0.14) {
+  if (roll < 0.085) {
+    return generateRealisticBallOutcome('LB');
+  }
+  if (roll < 0.095) {
+    return generateRealisticBallOutcome('B');
+  }
+  if (roll < 0.15) {
     return generateRealisticBallOutcome('W');
   }
   if (roll < 0.36) return generateRealisticBallOutcome('0');

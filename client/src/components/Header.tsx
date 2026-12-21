@@ -1,7 +1,21 @@
-import { Bell, BellOff, LogIn, LogOut, Radio, ShieldCheck, Sparkles, Wifi, WifiOff } from 'lucide-react';
+import {
+  Bell,
+  BellOff,
+  LogIn,
+  LogOut,
+  Radio,
+  Shield,
+  ShieldCheck,
+  Sparkles,
+  User as UserIcon,
+  Wifi,
+  WifiOff,
+} from 'lucide-react';
 import { User } from '../types';
 
 interface HeaderProps {
+  currentPath: string;
+  onNavigate: (path: string) => void;
   wsStatus: 'connected' | 'connecting' | 'offline';
   isOnline: boolean;
   aiProvider: string;
@@ -13,6 +27,8 @@ interface HeaderProps {
 }
 
 export function Header({
+  currentPath,
+  onNavigate,
   wsStatus,
   isOnline,
   aiProvider,
@@ -25,31 +41,90 @@ export function Header({
   return (
     <header className="sticky top-0 z-40 border-b border-slate-800/80 bg-[#070b14]/90 backdrop-blur-md">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2.5 sm:px-6">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 shadow-lg shadow-emerald-900/40">
-            <Radio className="h-5 w-5 text-white" aria-hidden="true" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="font-display text-base font-bold tracking-tight text-white sm:text-lg">
-                Krikbuzz Live
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-rose-400 ring-1 ring-rose-500/30">
-                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-rose-500" />
-                Live
-              </span>
+        <div className="flex items-center gap-4">
+          <button
+            type="button"
+            onClick={() => onNavigate('/')}
+            className="flex items-center gap-2.5 text-left focus-visible:outline-2 focus-visible:outline-emerald-400"
+          >
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 shadow-lg shadow-emerald-900/40">
+              <Radio className="h-5 w-5 text-white" aria-hidden="true" />
             </div>
-            <p className="hidden text-[11px] text-slate-400 sm:block">
-              Real-Time AI Cricket Match Centre
-            </p>
-          </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="font-display text-base font-bold tracking-tight text-white sm:text-lg">
+                  Krikbuzz Live
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-rose-400 ring-1 ring-rose-500/30">
+                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-rose-500" />
+                  Live
+                </span>
+              </div>
+              <p className="hidden text-[11px] text-slate-400 sm:block">
+                Every Ball. Every Moment. Every Fan.
+              </p>
+            </div>
+          </button>
+
+          {/* Primary Top Nav */}
+          <nav aria-label="Main navigation" className="hidden items-center gap-1 text-xs md:flex">
+            <button
+              type="button"
+              onClick={() => onNavigate('/')}
+              className={`rounded-lg px-2.5 py-1.5 font-medium transition ${
+                currentPath === '/'
+                  ? 'bg-emerald-500/15 text-emerald-300'
+                  : 'text-slate-400 hover:bg-slate-800 hover:text-white'
+              }`}
+            >
+              Match Centre
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('/matches')}
+              className={`rounded-lg px-2.5 py-1.5 font-medium transition ${
+                currentPath === '/matches'
+                  ? 'bg-emerald-500/15 text-emerald-300'
+                  : 'text-slate-400 hover:bg-slate-800 hover:text-white'
+              }`}
+            >
+              Matches
+            </button>
+            {user && (
+              <button
+                type="button"
+                onClick={() => onNavigate('/profile')}
+                className={`rounded-lg px-2.5 py-1.5 font-medium transition ${
+                  currentPath === '/profile'
+                    ? 'bg-emerald-500/15 text-emerald-300'
+                    : 'text-slate-400 hover:bg-slate-800 hover:text-white'
+                }`}
+              >
+                Profile
+              </button>
+            )}
+            {user?.role === 'admin' && (
+              <button
+                type="button"
+                onClick={() => onNavigate('/admin')}
+                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 font-medium transition ${
+                  currentPath === '/admin'
+                    ? 'bg-orange-500/20 text-orange-300'
+                    : 'text-orange-300/80 hover:bg-slate-800 hover:text-orange-300'
+                }`}
+              >
+                <Shield className="h-3 w-3" aria-hidden="true" />
+                Admin
+              </button>
+            )}
+          </nav>
         </div>
 
         <div className="flex items-center gap-2">
           {/* AI Provider badge */}
           <span
             title={`AI engine: ${aiProvider}`}
-            className={`hidden items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium ring-1 md:inline-flex ${
+            className={`hidden items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium ring-1 lg:inline-flex ${
               aiProvider !== 'deterministic'
                 ? 'bg-violet-500/15 text-violet-300 ring-violet-500/30'
                 : 'bg-slate-800 text-slate-400 ring-slate-700'
@@ -112,29 +187,35 @@ export function Header({
             ) : (
               <BellOff className="h-3.5 w-3.5" aria-hidden="true" />
             )}
-            <span className="hidden md:inline">Wicket Alerts</span>
+            <span className="hidden xl:inline">Wicket Alerts</span>
           </button>
 
           {/* Auth Controls */}
           {user ? (
-            <div className="flex items-center gap-2">
-              <div className="hidden items-center gap-1.5 rounded-lg bg-slate-800/90 px-2.5 py-1.5 text-xs sm:flex">
-                {user.role === 'admin' && (
-                  <ShieldCheck className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => onNavigate('/profile')}
+                className="hidden items-center gap-1.5 rounded-lg bg-slate-800/90 px-2.5 py-1.5 text-xs hover:bg-slate-800 sm:flex"
+              >
+                {user.role === 'admin' ? (
+                  <ShieldCheck className="h-3.5 w-3.5 text-orange-400" aria-hidden="true" />
+                ) : (
+                  <UserIcon className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
                 )}
-                <span className="max-w-[110px] truncate font-medium text-slate-200">
+                <span className="max-w-[100px] truncate font-medium text-slate-200">
                   {user.name}
                 </span>
                 <span
                   className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${
                     user.role === 'admin'
-                      ? 'bg-amber-500/20 text-amber-300'
+                      ? 'bg-orange-500/20 text-orange-300'
                       : 'bg-sky-500/20 text-sky-300'
                   }`}
                 >
                   {user.role}
                 </span>
-              </div>
+              </button>
               <button
                 type="button"
                 onClick={onLogout}

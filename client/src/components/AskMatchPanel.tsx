@@ -17,8 +17,9 @@ interface QaTurn {
 const SUGGESTIONS = [
   'Who is the top scorer?',
   'Who is the best bowler so far?',
+  'What is the current partnership?',
+  'What happened in the last over?',
   'What is the current run rate?',
-  'How many boundaries have been hit?',
   "What's the weather in Mumbai?",
 ];
 
@@ -131,7 +132,7 @@ export function AskMatchPanel({ matchId, token }: AskMatchPanelProps) {
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Bot className="h-4 w-4 text-emerald-400" aria-hidden="true" />
-          <h3 className="font-display text-sm font-bold text-white">Ask the Match</h3>
+          <h3 className="font-display text-sm font-bold text-white">Ask Krikbuzz AI</h3>
         </div>
         <div className="flex items-center gap-2">
           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-300 ring-1 ring-emerald-500/30">

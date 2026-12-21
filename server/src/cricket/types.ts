@@ -87,6 +87,22 @@ export interface BowlerStat {
   bowlingNow: boolean;
 }
 
+export interface PartnershipInfo {
+  runs: number;
+  balls: number;
+  batter1: string;
+  batter1Runs: number;
+  batter2: string;
+  batter2Runs: number;
+}
+
+export interface LastOverSummary {
+  over: number;
+  runs: number;
+  wickets: number;
+  balls: string[];
+}
+
 export interface InningsScorecard {
   innings: 1 | 2;
   battingTeam: TeamInfo;
@@ -106,6 +122,8 @@ export interface InningsScorecard {
   batters: BatterStat[];
   bowlers: BowlerStat[];
   currentOverBalls: BallRecord[];
+  partnership: PartnershipInfo | null;
+  lastOverSummary: LastOverSummary | null;
   fallOfWickets: Array<{ wicket: number; score: number; over: string; batter: string }>;
   completed: boolean;
   target?: number;

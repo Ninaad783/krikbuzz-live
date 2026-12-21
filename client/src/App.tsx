@@ -10,12 +10,17 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, buildWsUrl, WsInboundEvent } from './api';
 import { AdminControls } from './components/AdminControls';
+import { AdminDashboard } from './components/AdminDashboard';
 import { AskMatchPanel } from './components/AskMatchPanel';
 import { AuthModal } from './components/AuthModal';
+import { AuthPage } from './components/AuthPage';
 import { BallFeed } from './components/BallFeed';
 import { FanChatPanel } from './components/FanChatPanel';
 import { Header } from './components/Header';
+import { LandingMatchesPage } from './components/LandingMatchesPage';
+import { NotFoundPage } from './components/NotFoundPage';
 import { PredictionsPanel } from './components/PredictionsPanel';
+import { ProfilePage } from './components/ProfilePage';
 import { ScorecardView } from './components/ScorecardView';
 import { Scoreboard } from './components/Scoreboard';
 import {
@@ -72,6 +77,23 @@ export function App() {
     typeof Notification !== 'undefined' && Notification.permission === 'granted'
   );
   const [aiProvider, setAiProvider] = useState<string>('deterministic');
+  const [currentPath, setCurrentPath] = useState<string>(() =>
+    typeof window !== 'undefined' ? window.location.pathname : '/'
+  );
+
+  const navigate = useCallback((path: string) => {
+    if (window.location.pathname !== path) {
+      window.history.pushState({}, '', path);
+    }
+    setCurrentPath(path);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  useEffect(() => {
+    const onPop = () => setCurrentPath(window.location.pathname);
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
 
   const lastSeqRef = useRef<number>(0);
   const notificationsRef = useRef(notificationsEnabled);
@@ -285,6 +307,8 @@ export function App() {
   return (
     <div className="min-h-screen bg-[#070b14] text-slate-100">
       <Header
+        currentPath={currentPath}
+        onNavigate={navigate}
         wsStatus={wsStatus}
         isOnline={isOnline}
         aiProvider={aiProvider}
@@ -309,7 +333,24 @@ export function App() {
       )}
 
       <main className="mx-auto max-w-7xl px-3 pb-20 pt-4 sm:px-6 lg:pb-8">
-        {loading && !matchState ? (
+        {currentPath === '/matches' ? (
+          <LandingMatchesPage onNavigate={navigate} />
+        ) : currentPath === '/login' ? (
+          <AuthPage mode="login" onSuccess={handleAuthSuccess} onNavigate={navigate} />
+        ) : currentPath === '/signup' ? (
+          <AuthPage mode="signup" onSuccess={handleAuthSuccess} onNavigate={navigate} />
+        ) : currentPath === '/profile' ? (
+          <ProfilePage
+            user={user}
+            predictions={myPredictions}
+            onLogout={handleLogout}
+            onNavigate={navigate}
+          />
+        ) : currentPath === '/admin' ? (
+          <AdminDashboard user={user} token={token} onNavigate={navigate} />
+        ) : currentPath !== '/' ? (
+          <NotFoundPage onNavigate={navigate} />
+        ) : loading && !matchState ? (
           <div className="space-y-4">
             <div className="h-48 animate-pulse rounded-2xl bg-slate-900" />
             <div className="h-64 animate-pulse rounded-2xl bg-slate-900" />

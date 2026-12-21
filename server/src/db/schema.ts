@@ -82,9 +82,24 @@ export async function initSchemaAndSeed(db: DbClient): Promise<void> {
       created_at TEXT NOT NULL
     );
 
+    CREATE TABLE IF NOT EXISTS innings (
+      id TEXT PRIMARY KEY,
+      match_id TEXT NOT NULL REFERENCES matches(id) ON DELETE CASCADE,
+      cycle INTEGER NOT NULL,
+      innings_num INTEGER NOT NULL,
+      batting_team_code TEXT NOT NULL,
+      bowling_team_code TEXT NOT NULL,
+      runs INTEGER NOT NULL DEFAULT 0,
+      wickets INTEGER NOT NULL DEFAULT 0,
+      legal_balls INTEGER NOT NULL DEFAULT 0,
+      completed INTEGER NOT NULL DEFAULT 0,
+      updated_at TEXT NOT NULL,
+      UNIQUE (match_id, cycle, innings_num)
+    );
+
     CREATE TABLE IF NOT EXISTS balls (
       id TEXT PRIMARY KEY,
-      match_id TEXT NOT NULL,
+      match_id TEXT NOT NULL REFERENCES matches(id) ON DELETE CASCADE,
       cycle INTEGER NOT NULL DEFAULT 1,
       seq INTEGER NOT NULL,
       innings INTEGER NOT NULL,
@@ -111,11 +126,20 @@ export async function initSchemaAndSeed(db: DbClient): Promise<void> {
     CREATE INDEX IF NOT EXISTS idx_balls_match_seq ON balls (match_id, seq);
     CREATE INDEX IF NOT EXISTS idx_balls_match_cycle ON balls (match_id, cycle, seq);
 
+    CREATE TABLE IF NOT EXISTS ai_commentary (
+      ball_id TEXT PRIMARY KEY REFERENCES balls(id) ON DELETE CASCADE,
+      match_id TEXT NOT NULL REFERENCES matches(id) ON DELETE CASCADE,
+      seq INTEGER NOT NULL,
+      provider TEXT NOT NULL,
+      text TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+
     CREATE TABLE IF NOT EXISTS predictions (
       id TEXT PRIMARY KEY,
-      match_id TEXT NOT NULL,
+      match_id TEXT NOT NULL REFERENCES matches(id) ON DELETE CASCADE,
       cycle INTEGER NOT NULL,
-      user_id TEXT NOT NULL,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       user_name TEXT NOT NULL,
       innings INTEGER NOT NULL,
       over_num INTEGER NOT NULL,
@@ -130,10 +154,24 @@ export async function initSchemaAndSeed(db: DbClient): Promise<void> {
 
     CREATE INDEX IF NOT EXISTS idx_pred_match_cycle ON predictions (match_id, cycle, innings, over_num);
 
+    CREATE TABLE IF NOT EXISTS leaderboard_scores (
+      match_id TEXT NOT NULL REFERENCES matches(id) ON DELETE CASCADE,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      user_name TEXT NOT NULL,
+      points INTEGER NOT NULL DEFAULT 0,
+      exact_hits INTEGER NOT NULL DEFAULT 0,
+      close_hits INTEGER NOT NULL DEFAULT 0,
+      predictions_count INTEGER NOT NULL DEFAULT 0,
+      updated_at TEXT NOT NULL,
+      PRIMARY KEY (match_id, user_id)
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_lb_match_points ON leaderboard_scores (match_id, points DESC, exact_hits DESC);
+
     CREATE TABLE IF NOT EXISTS chat_messages (
       id TEXT PRIMARY KEY,
-      match_id TEXT NOT NULL,
-      user_id TEXT NOT NULL,
+      match_id TEXT NOT NULL REFERENCES matches(id) ON DELETE CASCADE,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       user_name TEXT NOT NULL,
       user_role TEXT NOT NULL,
       text TEXT NOT NULL,

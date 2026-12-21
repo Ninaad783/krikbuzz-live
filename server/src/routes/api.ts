@@ -57,6 +57,13 @@ export function createApiRouter(deps: {
 
   // Sliding window rate limiter for chat: 5 messages per 10 seconds per user
   const chatTimestamps = new Map<string, number[]>();
+  const lastChatByUser = new Map<string, { text: string; at: number }>();
+  const moderationStats = {
+    allowed: 0,
+    blocked: 0,
+    spamBlocked: 0,
+    recentBlocked: [] as Array<{ userName: string; reason: string; at: string }>,
+  };
   const RATE_LIMIT_MAX = 5;
   const RATE_LIMIT_WINDOW_MS = 10_000;
 
@@ -261,14 +268,43 @@ export function createApiRouter(deps: {
     recent.push(now);
     chatTimestamps.set(userId, recent);
 
+    // Duplicate/spam check within 15 seconds
+    const normalizedText = parsed.data.text.trim().toLowerCase().replace(/\s+/g, ' ');
+    const prevMsg = lastChatByUser.get(userId);
+    if (prevMsg && prevMsg.text === normalizedText && now - prevMsg.at < 15_000) {
+      moderationStats.blocked += 1;
+      moderationStats.spamBlocked += 1;
+      moderationStats.recentBlocked = [
+        { userName: req.user!.name, reason: 'Duplicate spam message', at: new Date().toISOString() },
+        ...moderationStats.recentBlocked,
+      ].slice(0, 10);
+      res.status(422).json({
+        error: 'Duplicate spam message blocked. Please avoid repeating the exact same message.',
+        moderated: true,
+      });
+      return;
+    }
+
     const moderation = await moderateChatMessage(parsed.data.text);
     if (!moderation.allowed) {
+      moderationStats.blocked += 1;
+      moderationStats.recentBlocked = [
+        {
+          userName: req.user!.name,
+          reason: moderation.reason || 'Abusive content',
+          at: new Date().toISOString(),
+        },
+        ...moderationStats.recentBlocked,
+      ].slice(0, 10);
       res.status(422).json({
         error: moderation.reason || 'Message blocked by AI moderation',
         moderated: true,
       });
       return;
     }
+
+    moderationStats.allowed += 1;
+    lastChatByUser.set(userId, { text: normalizedText, at: now });
 
     const saved = await repo.saveChatMessage({
       matchId,
@@ -338,6 +374,43 @@ export function createApiRouter(deps: {
 
     const ball = await simulator.stepBall(outcome);
     res.status(201).json({ status: 'stepped', ball });
+  });
+
+  // --- Admin Dashboard Overview (Protected) ---
+  router.get('/admin/stats', requireAuth, requireAdmin, async (_req, res) => {
+    const matchId = 'demo';
+    const [state, overview, leaderboard] = await Promise.all([
+      repo.getMatchState(matchId),
+      repo.getAdminOverview(matchId),
+      repo.getLeaderboard(matchId),
+    ]);
+
+    res.json({
+      health: {
+        status: 'ok',
+        dbDialect: repo.db.dialect,
+        pubsubMode: pubsub.mode,
+        aiProvider: getActiveLlmProvider(),
+        connectedWsClients: getWsHub?.()?.getConnectedCount() ?? 0,
+        matchWsClients: getWsHub?.()?.getConnectedCount(matchId) ?? 0,
+      },
+      simulator: simulator.getStatus(),
+      match: state
+        ? {
+            id: state.match.id,
+            title: state.match.title,
+            cycle: state.cycle,
+            statusText: state.statusText,
+            lastSeq: state.lastSeq,
+            currentInnings: state.currentInnings,
+            currentOver: state.currentOver,
+          }
+        : null,
+      overview,
+      moderation: moderationStats,
+      topPredictors: leaderboard.slice(0, 5),
+      recentBalls: state?.recentBalls.slice(0, 6) ?? [],
+    });
   });
 
   // --- Web Push Subscriptions (Bonus) ---

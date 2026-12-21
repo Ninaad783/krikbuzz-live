@@ -65,6 +65,13 @@ describe('Krikbuzz Live Contract & 50-Client Realtime Tests', () => {
     expect(signup.data.user.role).toBe('fan');
     fanToken = signup.data.token;
 
+    // Login with invalid credentials -> 401
+    const badLogin = await jsonReq('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email: 'testfan@example.com', password: 'WrongPassword!' }),
+    });
+    expect(badLogin.status).toBe(401);
+
     // Login as seeded admin
     const adminLogin = await jsonReq<{ token: string; user: { role: string } }>('/api/auth/login', {
       method: 'POST',
@@ -83,6 +90,14 @@ describe('Krikbuzz Live Contract & 50-Client Realtime Tests', () => {
 
     const fanSim = await jsonReq('/api/matches/demo/simulate', { method: 'POST' }, fanToken);
     expect(fanSim.status).toBe(403);
+
+    // Protected /api/admin/stats endpoint enforces admin role
+    const fanStats = await jsonReq('/api/admin/stats', {}, fanToken);
+    expect(fanStats.status).toBe(403);
+
+    const adminStats = await jsonReq<{ health: { status: string } }>('/api/admin/stats', {}, adminToken);
+    expect(adminStats.status).toBe(200);
+    expect(adminStats.data.health.status).toBe('ok');
   });
 
   it('M2 & M3: sequenced balls, 50-client WS fanout < 1s, and reconnect catchup before live', async () => {
@@ -231,8 +246,23 @@ describe('Krikbuzz Live Contract & 50-Client Realtime Tests', () => {
     );
     expect(abused.status).toBe(422);
 
-    // Note: previous attempt counted in sliding window (1/5). Send 4 valid messages (2..5), then 6th must 429.
-    for (let i = 0; i < 4; i++) {
+    // Note: previous attempt counted in sliding window (1/5). Test first valid (2/5),
+    // duplicate spam block (3/5), then 2 distinct messages (4..5/5), then 6th must 429.
+    const firstMsg = await jsonReq(
+      '/api/matches/demo/chat',
+      { method: 'POST', body: JSON.stringify({ text: 'Go India! #1' }) },
+      fanToken
+    );
+    expect(firstMsg.status).toBe(201);
+
+    const dupSpam = await jsonReq(
+      '/api/matches/demo/chat',
+      { method: 'POST', body: JSON.stringify({ text: 'Go India! #1' }) },
+      fanToken
+    );
+    expect(dupSpam.status).toBe(422);
+
+    for (let i = 2; i <= 3; i++) {
       const ok = await jsonReq(
         '/api/matches/demo/chat',
         { method: 'POST', body: JSON.stringify({ text: `Go India! #${i}` }) },
@@ -249,7 +279,7 @@ describe('Krikbuzz Live Contract & 50-Client Realtime Tests', () => {
     expect(rateLimited.status).toBe(429);
   });
 
-  it('M6: Ask the match answers grounded stats and refuses out-of-scope questions', async () => {
+  it('M6: Ask Krikbuzz AI answers grounded stats, refuses out-of-scope, and survives AI failure gracefully', async () => {
     const topRes = await jsonReq<{ answer: string; grounded: boolean }>(
       '/api/matches/demo/ask',
       { method: 'POST', body: JSON.stringify({ question: 'Who is the top scorer?' }) }
@@ -258,11 +288,42 @@ describe('Krikbuzz Live Contract & 50-Client Realtime Tests', () => {
     expect(topRes.data.grounded).toBe(true);
     expect(topRes.data.answer).toMatch(/Rohit|Jaiswal|Virat/i);
 
+    const partnerRes = await jsonReq<{ answer: string }>(
+      '/api/matches/demo/ask',
+      { method: 'POST', body: JSON.stringify({ question: 'What is the current partnership?' }) }
+    );
+    expect(partnerRes.status).toBe(200);
+    expect(partnerRes.data.answer.toLowerCase()).toMatch(/partnership|run|ball/);
+
     const refuseRes = await jsonReq<{ answer: string }>(
       '/api/matches/demo/ask',
       { method: 'POST', body: JSON.stringify({ question: 'What is the weather forecast in Mumbai?' }) }
     );
     expect(refuseRes.status).toBe(200);
     expect(refuseRes.data.answer.toLowerCase()).toMatch(/can't answer|not available|stored match data/);
+  });
+
+  it('Persistence: restarting server preserves match balls and increments seq without duplicates', async () => {
+    const fs = await import('node:fs');
+    const os = await import('node:os');
+    const path = await import('node:path');
+    const tmpDb = path.join(os.tmpdir(), `krikbuzz-persist-${Date.now()}.db`);
+
+    const inst1 = await createAppInstance({ sqlitePath: tmpDb, enableSimulator: false });
+    const b1 = await inst1.simulator.stepBall('4');
+    const b2 = await inst1.simulator.stepBall('6');
+    expect(b1?.seq).toBe(1);
+    expect(b2?.seq).toBe(2);
+    await inst1.close();
+
+    // Restart on same DB file
+    const inst2 = await createAppInstance({ sqlitePath: tmpDb, enableSimulator: false });
+    const ballsBefore = await inst2.repo.getBallsSince('demo', 0);
+    expect(ballsBefore.map((b) => b.seq)).toEqual([1, 2]);
+    const b3 = await inst2.simulator.stepBall('1');
+    expect(b3?.seq).toBe(3);
+    await inst2.close();
+
+    fs.rmSync(tmpDb, { force: true });
   });
 });

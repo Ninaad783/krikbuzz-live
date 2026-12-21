@@ -253,6 +253,33 @@ export class MatchRepository {
       const overLegalCompleted = outcome.isLegal && newLegalBallCount % 6 === 0;
       const inningsJustCompleted = innAfter.completed;
 
+      // Sync normalized innings snapshot
+      await tx.run(
+        `INSERT INTO innings (
+          id, match_id, cycle, innings_num, batting_team_code, bowling_team_code,
+          runs, wickets, legal_balls, completed, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(match_id, cycle, innings_num) DO UPDATE SET
+          runs = excluded.runs,
+          wickets = excluded.wickets,
+          legal_balls = excluded.legal_balls,
+          completed = excluded.completed,
+          updated_at = excluded.updated_at`,
+        [
+          `inn-${matchId}-${match.currentCycle}-${innings}`,
+          matchId,
+          match.currentCycle,
+          innings,
+          innAfter.battingTeam.code,
+          innAfter.bowlingTeam.code,
+          innAfter.runs,
+          innAfter.wickets,
+          innAfter.legalBalls,
+          innAfter.completed ? 1 : 0,
+          now,
+        ]
+      );
+
       let completedOver: { innings: 1 | 2; over: number; totalRuns: number } | null = null;
       if (overLegalCompleted || inningsJustCompleted) {
         const overRuns = allAfter
@@ -277,6 +304,28 @@ export class MatchRepository {
              WHERE id = ?`,
             [overRuns, actualBucket, points, String(p.id)]
           );
+
+          await tx.run(
+            `INSERT INTO leaderboard_scores (
+              match_id, user_id, user_name, points, exact_hits, close_hits, predictions_count, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, 1, ?)
+            ON CONFLICT(match_id, user_id) DO UPDATE SET
+              user_name = excluded.user_name,
+              points = leaderboard_scores.points + excluded.points,
+              exact_hits = leaderboard_scores.exact_hits + excluded.exact_hits,
+              close_hits = leaderboard_scores.close_hits + excluded.close_hits,
+              predictions_count = leaderboard_scores.predictions_count + 1,
+              updated_at = excluded.updated_at`,
+            [
+              matchId,
+              String(p.user_id),
+              String(p.user_name),
+              points,
+              points === 10 ? 1 : 0,
+              points === 3 ? 1 : 0,
+              now,
+            ]
+          );
         }
       }
 
@@ -290,8 +339,20 @@ export class MatchRepository {
     });
   }
 
-  async updateBallCommentary(ballId: string, commentary: string): Promise<void> {
+  async updateBallCommentary(
+    ballId: string,
+    commentary: string,
+    meta?: { matchId: string; seq: number; provider: string }
+  ): Promise<void> {
     await this.db.run('UPDATE balls SET commentary = ? WHERE id = ?', [commentary, ballId]);
+    if (meta) {
+      await this.db.run(
+        `INSERT INTO ai_commentary (ball_id, match_id, seq, provider, text, created_at)
+         VALUES (?, ?, ?, ?, ?, ?)
+         ON CONFLICT(ball_id) DO NOTHING`,
+        [ballId, meta.matchId, meta.seq, meta.provider, commentary, new Date().toISOString()]
+      );
+    }
   }
 
   async createPrediction(params: {
@@ -400,6 +461,26 @@ export class MatchRepository {
   }
 
   async getLeaderboard(matchId: string): Promise<LeaderboardEntry[]> {
+    const materialized = await this.db.query<Record<string, unknown>>(
+      `SELECT user_id, user_name, points, exact_hits, close_hits, predictions_count
+       FROM leaderboard_scores
+       WHERE match_id = ?
+       ORDER BY points DESC, exact_hits DESC, user_name ASC
+       LIMIT 50`,
+      [matchId]
+    );
+    if (materialized.length > 0) {
+      return materialized.map((r, idx) => ({
+        rank: idx + 1,
+        userId: String(r.user_id),
+        userName: String(r.user_name),
+        points: Number(r.points ?? 0),
+        exactHits: Number(r.exact_hits ?? 0),
+        closeHits: Number(r.close_hits ?? 0),
+        predictionsCount: Number(r.predictions_count ?? 0),
+      }));
+    }
+
     const rows = await this.db.query<Record<string, unknown>>(
       `SELECT
          user_id,
@@ -424,6 +505,35 @@ export class MatchRepository {
       closeHits: Number(r.close_hits ?? 0),
       predictionsCount: Number(r.predictions_count ?? 0),
     }));
+  }
+
+  async getAdminOverview(matchId: string) {
+    const totalBallsRow = await this.db.get<{ cnt: number }>('SELECT COUNT(*) AS cnt FROM balls WHERE match_id = ?', [
+      matchId,
+    ]);
+    const predRow = await this.db.get<{ total: number; pending: number; scored: number }>(
+      `SELECT
+         COUNT(*) AS total,
+         SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) AS pending,
+         SUM(CASE WHEN status = 'scored' THEN 1 ELSE 0 END) AS scored
+       FROM predictions WHERE match_id = ?`,
+      [matchId]
+    );
+    const chatRow = await this.db.get<{ cnt: number }>(
+      'SELECT COUNT(*) AS cnt FROM chat_messages WHERE match_id = ?',
+      [matchId]
+    );
+    const usersRow = await this.db.get<{ cnt: number }>('SELECT COUNT(*) AS cnt FROM users');
+    return {
+      totalBalls: Number(totalBallsRow?.cnt ?? 0),
+      totalUsers: Number(usersRow?.cnt ?? 0),
+      predictions: {
+        total: Number(predRow?.total ?? 0),
+        pending: Number(predRow?.pending ?? 0),
+        scored: Number(predRow?.scored ?? 0),
+      },
+      chatMessages: Number(chatRow?.cnt ?? 0),
+    };
   }
 
   async saveChatMessage(msg: Omit<ChatMessage, 'id' | 'createdAt'>): Promise<ChatMessage> {

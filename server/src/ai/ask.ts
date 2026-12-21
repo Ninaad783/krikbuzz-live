@@ -14,6 +14,8 @@ export interface GroundedMatchFacts {
     overs: string;
     runRate: number;
     extras: InningsScorecard['extras'];
+    partnership: InningsScorecard['partnership'];
+    lastOverSummary: InningsScorecard['lastOverSummary'];
     topScorer: { name: string; runs: number; balls: number; fours: number; sixes: number } | null;
     bestBowler: { name: string; wickets: number; runs: number; overs: string; economy: number } | null;
     batters: Array<{ name: string; runs: number; balls: number; fours: number; sixes: number; strikeRate: number; out: boolean; dismissal: string }>;
@@ -34,6 +36,8 @@ export interface GroundedMatchFacts {
     target?: number;
     requiredRunRate?: number;
     extras: InningsScorecard['extras'];
+    partnership: InningsScorecard['partnership'];
+    lastOverSummary: InningsScorecard['lastOverSummary'];
     topScorer: { name: string; runs: number; balls: number; fours: number; sixes: number } | null;
     bestBowler: { name: string; wickets: number; runs: number; overs: string; economy: number } | null;
     batters: Array<{ name: string; runs: number; balls: number; fours: number; sixes: number; strikeRate: number; out: boolean; dismissal: string }>;
@@ -72,6 +76,8 @@ function summarizeInnings(inn: InningsScorecard, balls: BallRecord[]) {
     target: inn.target,
     requiredRunRate: inn.requiredRunRate,
     extras: inn.extras,
+    partnership: inn.partnership,
+    lastOverSummary: inn.lastOverSummary,
     topScorer: topBatter
       ? {
           name: topBatter.name,
@@ -278,6 +284,20 @@ export function buildDeterministicAnswer(question: string, facts: GroundedMatchF
       ? ` | ${facts.innings2.team}: ${facts.innings2.score} (${facts.innings2.overs} ov, RR ${facts.innings2.runRate}, Target ${facts.innings2.target})`
       : '';
     return `${facts.matchTitle}: ${facts.innings1.team} ${facts.innings1.score} (${facts.innings1.overs} ov, RR ${facts.innings1.runRate})${inn2Part}. ${facts.statusText}.`;
+  }
+
+  if (q.includes('partnership') || q.includes('stand')) {
+    const active = facts.innings2 ?? facts.innings1;
+    if (!active.partnership) return 'No partnership has started yet.';
+    const p = active.partnership;
+    return `Current partnership: ${p.runs} runs off ${p.balls} balls between ${p.batter1} (${p.batter1Runs}) and ${p.batter2} (${p.batter2Runs}).`;
+  }
+
+  if (q.includes('last over') || q.includes('previous over')) {
+    const active = facts.innings2 ?? facts.innings1;
+    if (!active.lastOverSummary) return 'No completed over yet in this innings.';
+    const lo = active.lastOverSummary;
+    return `Over ${lo.over} summary: ${lo.runs} runs, ${lo.wickets} wicket(s) (${lo.balls.join(' · ')}).`;
   }
 
   if (q.includes('over')) {

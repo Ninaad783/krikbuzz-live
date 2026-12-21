@@ -1,8 +1,10 @@
 import {
+  AdminStats,
   BallRecord,
   ChatMessage,
   InningsSummary,
   LeaderboardEntry,
+  MatchRecord,
   MatchState,
   PredictionBucket,
   PredictionRecord,
@@ -53,6 +55,18 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ email, password }),
     });
+  },
+  getMatches() {
+    return request<{
+      matches: Array<
+        MatchRecord & {
+          statusText: string;
+          lastSeq: number;
+          innings1Score: string;
+          innings2Score: string | null;
+        }
+      >;
+    }>('/api/matches');
   },
   getMatchState(matchId: string) {
     return request<MatchState>(`/api/matches/${encodeURIComponent(matchId)}`);
@@ -114,6 +128,9 @@ export const api = {
       { method: 'POST', body: JSON.stringify(payload) },
       token
     );
+  },
+  getAdminStats(token: string) {
+    return request<AdminStats>('/api/admin/stats', {}, token);
   },
   getVapidKey() {
     return request<{ publicKey: string }>('/api/push/vapid-key');

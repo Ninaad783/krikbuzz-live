@@ -13,6 +13,7 @@
     "start": "node dist/server/index.js",
     "test": "vitest run",
     "test:watch": "vitest",
+    "loadtest": "tsx server/scripts/loadtest-ws.ts",
     "typecheck": "tsc -p tsconfig.server.json --noEmit && tsc -p client/tsconfig.json --noEmit"
   },
   "dependencies": {

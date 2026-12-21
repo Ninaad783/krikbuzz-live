@@ -12,6 +12,7 @@ export class MatchSimulator {
   private paused = false;
   private stepping = false;
   private resetPendingUntil = 0;
+  private commentaryInFlight = new Set<string>();
 
   constructor(
     private readonly repo: MatchRepository,
@@ -141,9 +142,22 @@ export class MatchSimulator {
   }
 
   private async attachCommentaryAsync(ball: BallRecord): Promise<void> {
+    if (ball.commentary || this.commentaryInFlight.has(ball.id)) return;
+    this.commentaryInFlight.add(ball.id);
     try {
       const commentary = await generateBallCommentary(ball);
-      await this.repo.updateBallCommentary(ball.id, commentary);
+      const provider = process.env.GEMINI_API_KEY
+        ? 'gemini'
+        : process.env.GROQ_API_KEY
+          ? 'groq'
+          : process.env.OPENROUTER_API_KEY
+            ? 'openrouter'
+            : 'deterministic';
+      await this.repo.updateBallCommentary(ball.id, commentary, {
+        matchId: this.matchId,
+        seq: ball.seq,
+        provider,
+      });
       await this.pubsub.publish(this.matchId, {
         type: 'commentary',
         matchId: this.matchId,
@@ -153,6 +167,8 @@ export class MatchSimulator {
       });
     } catch (err) {
       console.warn('[ai-commentary] failed:', (err as Error).message);
+    } finally {
+      this.commentaryInFlight.delete(ball.id);
     }
   }
 
