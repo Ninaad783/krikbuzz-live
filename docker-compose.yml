@@ -1,0 +1,37 @@
+services:
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  app-1:
+    build: .
+    environment:
+      - PORT=3000
+      - INSTANCE_ID=app-1
+      - REDIS_URL=redis://redis:6379
+      - SQLITE_PATH=/data/krikbuzz.db
+    volumes:
+      - appdata:/data
+    ports:
+      - "3001:3000"
+    depends_on:
+      - redis
+
+  app-2:
+    build: .
+    environment:
+      - PORT=3000
+      - INSTANCE_ID=app-2
+      - REDIS_URL=redis://redis:6379
+      - SQLITE_PATH=/data/krikbuzz.db
+      - DISABLE_SIMULATOR=true
+    volumes:
+      - appdata:/data
+    ports:
+      - "3002:3000"
+    depends_on:
+      - redis
+
+volumes:
+  appdata:
