@@ -21,7 +21,8 @@ export class MatchSimulator {
     private readonly pubsub: PubSubBus,
     private readonly push: PushService,
     private readonly matchId = 'demo',
-    private readonly intervalMs = config.simIntervalMs
+    private readonly intervalMs = config.simIntervalMs,
+    private readonly getConnectedClients: () => number = () => 1
   ) {}
 
   start(): void {
@@ -149,10 +150,12 @@ export class MatchSimulator {
     if (this.stopped || ball.commentary || this.commentaryInFlight.has(ball.id)) return;
     this.commentaryInFlight.add(ball.id);
     try {
-      // Reserve LLM quota for Ask Krikbuzz AI, chat moderation, and key moments (4/6/Wicket <= 1 per 15s)
-      const isHighlight = ball.isWicket || ball.batterRuns >= 4;
+      // Reserve LLM credits: only use Gemini commentary when fans are actively watching,
+      // on major moments (6 or Wicket), and at most once every 30 seconds.
+      const isHighlight = ball.isWicket || ball.batterRuns === 6;
+      const hasActiveFans = this.getConnectedClients() > 0;
       const now = Date.now();
-      const allowLlm = isHighlight && now - this.lastLlmCommentaryAt >= 15_000;
+      const allowLlm = hasActiveFans && isHighlight && now - this.lastLlmCommentaryAt >= 30_000;
       if (allowLlm) {
         this.lastLlmCommentaryAt = now;
       }

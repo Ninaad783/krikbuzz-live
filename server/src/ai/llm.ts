@@ -20,8 +20,6 @@ function getGeminiCandidateModels(): string[] {
     config.geminiModel,
     'gemini-2.5-flash-lite',
     'gemini-3.1-flash-lite',
-    'gemini-2.5-flash',
-    'gemini-3-flash-preview',
   ];
   const seen = new Set<string>();
   const now = Date.now();

@@ -393,25 +393,56 @@ export async function answerMatchQuestion(
     };
   }
 
+  const compactFacts = {
+    match: facts.matchTitle,
+    status: facts.statusText,
+    currentInnings: facts.currentInnings,
+    innings1: {
+      team: facts.innings1.team,
+      score: facts.innings1.score,
+      overs: facts.innings1.overs,
+      runRate: facts.innings1.runRate,
+      partnership: facts.innings1.partnership,
+      lastOver: facts.innings1.lastOverSummary,
+      extras: facts.innings1.extras,
+      totalFours: facts.innings1.totalFours,
+      totalSixes: facts.innings1.totalSixes,
+    },
+    innings2: facts.innings2
+      ? {
+          team: facts.innings2.team,
+          score: facts.innings2.score,
+          overs: facts.innings2.overs,
+          runRate: facts.innings2.runRate,
+          target: facts.innings2.target,
+          requiredRunRate: facts.innings2.requiredRunRate,
+          partnership: facts.innings2.partnership,
+          lastOver: facts.innings2.lastOverSummary,
+          extras: facts.innings2.extras,
+          totalFours: facts.innings2.totalFours,
+          totalSixes: facts.innings2.totalSixes,
+        }
+      : null,
+    rankedBatters: facts.rankedBatters,
+    rankedBowlers: facts.rankedBowlers,
+  };
+
   const llmAnswer = await callLlm(
     [
       {
         role: 'system',
         content: [
-          'You are "Ask the Match", a strict grounded cricket stats assistant.',
-          'Rules:',
-          '1. Answer ONLY using facts and numbers inside the MATCH_DATA JSON below.',
-          '2. NEVER invent, estimate, or recall any number or fact outside MATCH_DATA.',
-          '3. If MATCH_DATA does not contain the answer (e.g., external facts, weather, career stats, predictions), explicitly refuse and state that the stored match data does not include it.',
-          '4. Keep answers concise (1-3 sentences).',
-        ].join('\n'),
+          'You are "Ask Krikbuzz AI", a strict grounded cricket stats assistant.',
+          'Answer ONLY using facts and numbers in MATCH_DATA JSON. Never invent numbers.',
+          'If not answerable from MATCH_DATA, refuse concisely. Reply in 1-2 short sentences.',
+        ].join(' '),
       },
       {
         role: 'user',
-        content: `MATCH_DATA:\n${JSON.stringify(facts)}\n\nQUESTION: ${trimmed}`,
+        content: `MATCH_DATA:${JSON.stringify(compactFacts)}\nQUESTION:${trimmed}`,
       },
     ],
-    { maxTokens: 180, temperature: 0, timeoutMs: 6000 }
+    { maxTokens: 120, temperature: 0, timeoutMs: 6000 }
   );
 
   if (llmAnswer) {

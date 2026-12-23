@@ -36,19 +36,20 @@ export async function createAppInstance(options: {
   const repo = new MatchRepository(db);
   const pubsub = createPubSubBus();
   const push = new PushService(repo);
+  let wsHubRef: WsHub | null = null;
   const simulator = new MatchSimulator(
     repo,
     pubsub,
     push,
     'demo',
-    options.simIntervalMs ?? config.simIntervalMs
+    options.simIntervalMs ?? config.simIntervalMs,
+    () => wsHubRef?.getConnectedCount('demo') ?? 0
   );
 
   const app = express();
   app.use(cors());
   app.use(express.json({ limit: '1mb' }));
 
-  let wsHubRef: WsHub | null = null;
   app.use(
     '/api',
     createApiRouter({

@@ -40,6 +40,11 @@ export async function moderateChatMessage(
     }
   }
 
+  // Fast-path clean short cricket cheers (saves LLM credits on harmless messages like "hi", "go india!")
+  if (trimmed.length <= 28 && /^[a-z0-9\s!.,?'#@\-🏏🔥👏❤️]+$/i.test(trimmed)) {
+    return { allowed: true };
+  }
+
   // Optional LLM moderation for subtle harassment or toxicity
   const verdict = await callLlm(
     [
@@ -50,7 +55,7 @@ export async function moderateChatMessage(
       },
       { role: 'user', content: trimmed },
     ],
-    { maxTokens: 40, temperature: 0, timeoutMs: 3000 }
+    { maxTokens: 40, temperature: 0, timeoutMs: 2500 }
   );
 
   if (verdict && verdict.toUpperCase().startsWith('BLOCK')) {
