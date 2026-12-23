@@ -1,5 +1,5 @@
 import { Bot, Mic, MicOff, Send, ShieldCheck, Volume2, VolumeX } from 'lucide-react';
-import { FormEvent, useRef, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 import { ApiError, api } from '../api';
 
 interface AskMatchPanelProps {
@@ -42,6 +42,24 @@ export function AskMatchPanel({ matchId, token }: AskMatchPanelProps) {
   const [listening, setListening] = useState(false);
   const [speakOut, setSpeakOut] = useState(false);
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
+
+  function toggleSpeakOut() {
+    setSpeakOut((prev) => {
+      const next = !prev;
+      if (!next && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+      return next;
+    });
+  }
 
   const speechSupported =
     typeof window !== 'undefined' &&
@@ -142,14 +160,27 @@ export function AskMatchPanel({ matchId, token }: AskMatchPanelProps) {
           </span>
           <button
             type="button"
-            onClick={() => setSpeakOut((v) => !v)}
-            aria-label={speakOut ? 'Disable voice read-aloud' : 'Enable voice read-aloud'}
-            title={speakOut ? 'Voice read-aloud ON' : 'Voice read-aloud OFF'}
-            className={`rounded-lg p-1.5 text-xs transition ${
-              speakOut ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-400 hover:text-slate-200'
+            onClick={toggleSpeakOut}
+            aria-pressed={speakOut}
+            aria-label={speakOut ? 'Mute AI voice read-aloud' : 'Enable AI voice read-aloud'}
+            title={speakOut ? 'AI voice ON — click to mute' : 'AI voice muted — click to enable'}
+            className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium transition ${
+              speakOut
+                ? 'bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-500/40'
+                : 'bg-slate-800 text-slate-400 hover:text-slate-200'
             }`}
           >
-            {speakOut ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
+            {speakOut ? (
+              <>
+                <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Voice</span>
+              </>
+            ) : (
+              <>
+                <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Muted</span>
+              </>
+            )}
           </button>
         </div>
       </div>
