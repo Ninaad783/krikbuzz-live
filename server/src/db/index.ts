@@ -88,11 +88,15 @@ class PostgresDb implements DbClient {
   private pool: pg.Pool;
 
   constructor(connectionString: string) {
+    const disableSsl =
+      connectionString.includes('localhost') ||
+      connectionString.includes('127.0.0.1') ||
+      connectionString.includes('.railway.internal') ||
+      connectionString.includes('sslmode=disable');
+
     this.pool = new pg.Pool({
       connectionString,
-      ssl: connectionString.includes('localhost') || connectionString.includes('127.0.0.1')
-        ? undefined
-        : { rejectUnauthorized: false },
+      ssl: disableSsl ? undefined : { rejectUnauthorized: false },
     });
   }
 
