@@ -1,4 +1,5 @@
 import { Flame, MapPin, Trophy, Users } from 'lucide-react';
+import { memo } from 'react';
 import { BallRecord, MatchState } from '../types';
 
 interface ScoreboardProps {
@@ -34,7 +35,10 @@ function formatBallPill(ball: BallRecord): { label: string; cls: string } {
   return { label: String(ball.runs), cls: 'bg-white/15 text-white ring-white/25 font-semibold' };
 }
 
-export function Scoreboard({ state, latestEventBanner }: ScoreboardProps) {
+export const Scoreboard = memo(function Scoreboard({
+  state,
+  latestEventBanner,
+}: ScoreboardProps) {
   const activeInn = state.currentInnings === 1 ? state.innings1 : state.innings2!;
   const activeBatters = activeInn.batters.filter((b) => !b.out).slice(-2);
   const activeBowler =
@@ -241,4 +245,4 @@ export function Scoreboard({ state, latestEventBanner }: ScoreboardProps) {
       </div>
     </section>
   );
-}
+});

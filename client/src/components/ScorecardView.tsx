@@ -1,4 +1,5 @@
 import { Award } from 'lucide-react';
+import { memo } from 'react';
 import { InningsScorecard, InningsSummary, MatchState } from '../types';
 
 interface ScorecardViewProps {
@@ -9,7 +10,7 @@ interface ScorecardViewProps {
 function InningsTable({ inn }: { inn: InningsScorecard }) {
   return (
     <div className="overflow-hidden rounded-xl border border-[#DCE6DF] bg-white shadow-xs">
-      <div className="flex items-center justify-between border-b border-[#DCE6DF] bg-[#0F3D2E] px-4 py-3 text-white">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#DCE6DF] bg-[#0F3D2E] px-4 py-3 text-white">
         <div className="flex items-center gap-2">
           <span
             className="h-3 w-3 rounded-full ring-1 ring-white/40"
@@ -132,7 +133,10 @@ function InningsTable({ inn }: { inn: InningsScorecard }) {
   );
 }
 
-export function ScorecardView({ state, summaries }: ScorecardViewProps) {
+export const ScorecardView = memo(function ScorecardView({
+  state,
+  summaries,
+}: ScorecardViewProps) {
   return (
     <div className="space-y-4">
       {/* G2: AI Innings Summaries with 3 highlights */}
@@ -165,4 +169,4 @@ export function ScorecardView({ state, summaries }: ScorecardViewProps) {
       <InningsTable inn={state.innings1} />
     </div>
   );
-}
+});

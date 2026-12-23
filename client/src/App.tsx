@@ -98,12 +98,21 @@ export function App() {
   const lastSeqRef = useRef<number>(0);
   const notificationsRef = useRef(notificationsEnabled);
   notificationsRef.current = notificationsEnabled;
+  const refreshTimerRef = useRef<number | null>(null);
 
   const refreshMatchState = useCallback(async () => {
     try {
       const state = await api.getMatchState(MATCH_ID);
       setMatchState(state);
-      setBalls(state.recentBalls);
+      setBalls((prev) => {
+        const commentaryById = new Map(
+          prev.filter((b) => b.commentary).map((b) => [b.id, b.commentary])
+        );
+        return state.recentBalls.map((b) => ({
+          ...b,
+          commentary: b.commentary ?? commentaryById.get(b.id) ?? null,
+        }));
+      });
       setSummaries(state.summaries ?? []);
       lastSeqRef.current = Math.max(lastSeqRef.current, state.lastSeq);
       saveOfflineMatchState(MATCH_ID, state);
@@ -119,6 +128,16 @@ export function App() {
       }
     }
   }, []);
+
+  const scheduleMatchStateRefresh = useCallback(() => {
+    if (refreshTimerRef.current) {
+      window.clearTimeout(refreshTimerRef.current);
+    }
+    refreshTimerRef.current = window.setTimeout(() => {
+      refreshTimerRef.current = null;
+      void refreshMatchState();
+    }, 120);
+  }, [refreshMatchState]);
 
   const refreshPredictionsAndBoard = useCallback(
     async (activeToken: string | null) => {
@@ -231,7 +250,7 @@ export function App() {
               setLatestEventBanner(null);
             }
 
-            void refreshMatchState();
+            scheduleMatchStateRefresh();
           } else if (data.type === 'commentary') {
             setBalls((prev) =>
               prev.map((b) => (b.id === data.ballId ? { ...b, commentary: data.commentary } : b))
@@ -273,11 +292,12 @@ export function App() {
     return () => {
       closedByCleanup = true;
       if (reconnectTimer) window.clearTimeout(reconnectTimer);
+      if (refreshTimerRef.current) window.clearTimeout(refreshTimerRef.current);
       ws?.close();
     };
-  }, [refreshMatchState, refreshPredictionsAndBoard, token]);
+  }, [refreshMatchState, scheduleMatchStateRefresh, refreshPredictionsAndBoard, token]);
 
-  async function handleToggleNotifications() {
+  const handleToggleNotifications = useCallback(async () => {
     if (notificationsEnabled) {
       setNotificationsEnabled(false);
       return;
@@ -288,23 +308,26 @@ export function App() {
     } else if (res.reason) {
       alert(res.reason);
     }
-  }
+  }, [notificationsEnabled, token]);
 
-  function handleAuthSuccess(newToken: string, newUser: User) {
-    setToken(newToken);
-    setUser(newUser);
-    saveAuthSession(newToken, newUser);
-    void refreshPredictionsAndBoard(newToken);
-  }
+  const handleAuthSuccess = useCallback(
+    (newToken: string, newUser: User) => {
+      setToken(newToken);
+      setUser(newUser);
+      saveAuthSession(newToken, newUser);
+      void refreshPredictionsAndBoard(newToken);
+    },
+    [refreshPredictionsAndBoard]
+  );
 
-  function handleLogout() {
+  const handleLogout = useCallback(() => {
     setToken(null);
     setUser(null);
     setMyPredictions([]);
     clearAuthSession();
-  }
+  }, []);
 
-  function handleFocusAi() {
+  const handleFocusAi = useCallback(() => {
     if (currentPath !== '/') {
       navigate('/');
     }
@@ -318,7 +341,9 @@ export function App() {
       const visibleInput = inputs.find((el) => el.offsetParent !== null);
       visibleInput?.focus();
     }, 80);
-  }
+  }, [currentPath, navigate]);
+
+  const openAuthModal = useCallback(() => setAuthModalOpen(true), []);
 
   return (
     <div className="min-h-screen bg-[#F4F8F5] text-[#0F241B]">
@@ -332,7 +357,7 @@ export function App() {
         notificationsEnabled={notificationsEnabled}
         onToggleNotifications={() => void handleToggleNotifications()}
         user={user}
-        onOpenAuth={() => setAuthModalOpen(true)}
+        onOpenAuth={openAuthModal}
         onLogout={handleLogout}
       />
 
@@ -499,7 +524,7 @@ export function App() {
       {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-[#DCE6DF] bg-white/95 backdrop-blur-md lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-[#DCE6DF] bg-white/98 pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
         <div className="grid grid-cols-5">
           {(

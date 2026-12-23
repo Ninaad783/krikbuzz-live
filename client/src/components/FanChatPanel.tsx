@@ -1,5 +1,5 @@
 import { AlertTriangle, MessageSquare, Send } from 'lucide-react';
-import { FormEvent, useEffect, useRef, useState } from 'react';
+import { FormEvent, memo, useEffect, useRef, useState } from 'react';
 import { ApiError, api } from '../api';
 import { ChatMessage, User } from '../types';
 
@@ -11,7 +11,7 @@ interface FanChatPanelProps {
   onRequireAuth: () => void;
 }
 
-export function FanChatPanel({
+export const FanChatPanel = memo(function FanChatPanel({
   matchId,
   messages,
   user,
@@ -57,9 +57,9 @@ export function FanChatPanel({
   return (
     <section
       aria-label="Live Fan Chat"
-      className="flex h-[380px] flex-col rounded-xl border border-[#DCE6DF] bg-white shadow-xs"
+      className="perf-card flex h-[360px] flex-col rounded-xl border border-[#DCE6DF] bg-white shadow-xs sm:h-[380px]"
     >
-      <div className="flex items-center justify-between border-b border-[#E3ECE6] px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E3ECE6] px-4 py-3">
         <div className="flex items-center gap-2">
           <MessageSquare className="h-4 w-4 text-[#149A5B]" aria-hidden="true" />
           <h3 className="font-display text-sm font-bold text-[#0F3D2E]">Fan Chat</h3>
@@ -127,4 +127,4 @@ export function FanChatPanel({
       </form>
     </section>
   );
-}
+});

@@ -2,15 +2,30 @@ import { MatchState } from './types';
 
 const CACHE_KEY_PREFIX = 'krikbuzz_offline_state_';
 const AUTH_KEY = 'krikbuzz_auth_session';
+let lastOfflineSaveAt = 0;
 
-export function saveOfflineMatchState(matchId: string, state: MatchState): void {
-  try {
-    localStorage.setItem(
-      `${CACHE_KEY_PREFIX}${matchId}`,
-      JSON.stringify({ savedAt: new Date().toISOString(), state })
-    );
-  } catch {
-    // Ignore storage quota errors
+export function saveOfflineMatchState(matchId: string, state: MatchState, force = false): void {
+  const now = Date.now();
+  if (!force && now - lastOfflineSaveAt < 10_000) {
+    return;
+  }
+  lastOfflineSaveAt = now;
+
+  const persist = () => {
+    try {
+      localStorage.setItem(
+        `${CACHE_KEY_PREFIX}${matchId}`,
+        JSON.stringify({ savedAt: new Date().toISOString(), state })
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+  };
+
+  if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+    (window as unknown as { requestIdleCallback: (cb: () => void) => void }).requestIdleCallback(persist);
+  } else {
+    persist();
   }
 }
 

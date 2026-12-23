@@ -1,4 +1,5 @@
 import { Sparkles } from 'lucide-react';
+import { memo } from 'react';
 import { BallRecord } from '../types';
 
 interface BallFeedProps {
@@ -17,7 +18,7 @@ function outcomeBadge(ball: BallRecord): { text: string; cls: string } {
   return { text: String(ball.runs), cls: 'bg-[#E6F7EE] text-[#0F3D2E] font-bold ring-1 ring-[#149A5B]/25' };
 }
 
-export function BallFeed({ balls }: BallFeedProps) {
+export const BallFeed = memo(function BallFeed({ balls }: BallFeedProps) {
   if (balls.length === 0) {
     return (
       <div className="rounded-xl border border-dashed border-[#C7D8CD] bg-white p-8 text-center text-sm text-[#4E685C]">
@@ -39,7 +40,7 @@ export function BallFeed({ balls }: BallFeedProps) {
         return (
           <article
             key={ball.id}
-            className={`rounded-xl border p-3.5 shadow-xs transition ${
+            className={`perf-card rounded-xl border p-3.5 shadow-xs transition ${
               index === 0
                 ? 'border-[#149A5B]/45 bg-[#F2FBF6]'
                 : 'border-[#DCE6DF] bg-white hover:border-[#BFD3C6]'
@@ -94,4 +95,4 @@ export function BallFeed({ balls }: BallFeedProps) {
       })}
     </div>
   );
-}
+});

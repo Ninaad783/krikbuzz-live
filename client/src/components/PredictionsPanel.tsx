@@ -1,5 +1,5 @@
 import { CheckCircle2, Lock, Target, Trophy } from 'lucide-react';
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { ApiError, api } from '../api';
 import { LeaderboardEntry, MatchState, PredictionBucket, PredictionRecord, User } from '../types';
 
@@ -20,7 +20,7 @@ const BUCKETS: Array<{ value: PredictionBucket; label: string; hint: string }> =
   { value: '11+', label: '11+', hint: 'Big over' },
 ];
 
-export function PredictionsPanel({
+export const PredictionsPanel = memo(function PredictionsPanel({
   matchId,
   state,
   user,
@@ -66,7 +66,7 @@ export function PredictionsPanel({
     <div className="space-y-4">
       {/* Prediction Card */}
       <div className="rounded-xl border border-[#DCE6DF] bg-white p-4 shadow-xs">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Target className="h-4 w-4 text-[#149A5B]" aria-hidden="true" />
             <h3 className="font-display text-sm font-bold text-[#0F3D2E]">
@@ -238,4 +238,4 @@ export function PredictionsPanel({
       </div>
     </div>
   );
-}
+});

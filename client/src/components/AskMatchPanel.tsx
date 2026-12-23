@@ -1,5 +1,5 @@
 import { Bot, Mic, MicOff, Send, ShieldCheck, Volume2, VolumeX } from 'lucide-react';
-import { FormEvent, useEffect, useRef, useState } from 'react';
+import { FormEvent, memo, useEffect, useRef, useState } from 'react';
 import { ApiError, api } from '../api';
 
 interface AskMatchPanelProps {
@@ -34,7 +34,10 @@ interface SpeechRecognitionInstance {
   onend: (() => void) | null;
 }
 
-export function AskMatchPanel({ matchId, token }: AskMatchPanelProps) {
+export const AskMatchPanel = memo(function AskMatchPanel({
+  matchId,
+  token,
+}: AskMatchPanelProps) {
   const [question, setQuestion] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -146,9 +149,9 @@ export function AskMatchPanel({ matchId, token }: AskMatchPanelProps) {
     <section
       data-ask-ai-section
       aria-label="Ask the Match AI"
-      className="flex flex-col rounded-xl border border-[#DCE6DF] bg-white p-4 shadow-xs transition"
+      className="perf-card flex flex-col rounded-xl border border-[#DCE6DF] bg-white p-4 shadow-xs transition"
     >
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Bot className="h-4 w-4 text-[#149A5B]" aria-hidden="true" />
           <h3 className="font-display text-sm font-bold text-[#0F3D2E]">Ask Krikbuzz AI</h3>
@@ -269,4 +272,4 @@ export function AskMatchPanel({ matchId, token }: AskMatchPanelProps) {
       </div>
     </section>
   );
-}
+});
