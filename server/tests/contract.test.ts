@@ -288,6 +288,14 @@ describe('Krikbuzz Live Contract & 50-Client Realtime Tests', () => {
     expect(topRes.data.grounded).toBe(true);
     expect(topRes.data.answer).toMatch(/Rohit|Jaiswal|Virat/i);
 
+    const secondRes = await jsonReq<{ answer: string; grounded: boolean }>(
+      '/api/matches/demo/ask',
+      { method: 'POST', body: JSON.stringify({ question: 'who is 2nd top scorer' }) }
+    );
+    expect(secondRes.status).toBe(200);
+    expect(secondRes.data.grounded).toBe(true);
+    expect(secondRes.data.answer).not.toBe(topRes.data.answer);
+
     const partnerRes = await jsonReq<{ answer: string }>(
       '/api/matches/demo/ask',
       { method: 'POST', body: JSON.stringify({ question: 'What is the current partnership?' }) }

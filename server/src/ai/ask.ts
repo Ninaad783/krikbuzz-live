@@ -50,6 +50,8 @@ export interface GroundedMatchFacts {
   } | null;
   overallTopScorer: { name: string; team: string; runs: number; balls: number } | null;
   overallBestBowler: { name: string; team: string; wickets: number; runs: number; overs: string } | null;
+  rankedBatters: Array<{ rank: number; name: string; team: string; runs: number; balls: number; fours: number; sixes: number }>;
+  rankedBowlers: Array<{ rank: number; name: string; team: string; wickets: number; runs: number; overs: string; economy: number }>;
   totalBallsRecorded: number;
 }
 
@@ -163,6 +165,24 @@ export function buildGroundedFacts(state: MatchState, cycleBalls: BallRecord[]):
           overs: allBowlers[0].overs,
         }
       : null,
+    rankedBatters: allBatters.map((b, idx) => ({
+      rank: idx + 1,
+      name: b.name,
+      team: b.team,
+      runs: b.runs,
+      balls: b.balls,
+      fours: b.fours,
+      sixes: b.sixes,
+    })),
+    rankedBowlers: allBowlers.map((bw, idx) => ({
+      rank: idx + 1,
+      name: bw.name,
+      team: bw.team,
+      wickets: bw.wickets,
+      runs: bw.runs,
+      overs: bw.overs,
+      economy: bw.economy,
+    })),
     totalBallsRecorded: cycleBalls.length,
   };
 }
@@ -248,14 +268,48 @@ export function buildDeterministicAnswer(question: string, facts: GroundedMatchF
   }
 
   if (q.includes('top scorer') || q.includes('highest') || q.includes('most runs') || q.includes('best batter')) {
-    const top = facts.overallTopScorer;
-    if (!top) return 'No batting stats are recorded yet.';
+    if (facts.rankedBatters.length === 0) return 'No batting stats are recorded yet.';
+
+    const ordinalMap: Array<[RegExp, number]> = [
+      [/\b(2nd|second)\b/i, 2],
+      [/\b(3rd|third)\b/i, 3],
+      [/\b(4th|fourth)\b/i, 4],
+      [/\b(5th|fifth)\b/i, 5],
+    ];
+    for (const [pattern, rank] of ordinalMap) {
+      if (pattern.test(q)) {
+        const picked = facts.rankedBatters[rank - 1];
+        if (!picked) {
+          return `Only ${facts.rankedBatters.length} batter(s) have batted so far, so there is no #${rank} scorer yet.`;
+        }
+        return `The #${rank} scorer so far is ${picked.name} (${picked.team}) with ${picked.runs} runs off ${picked.balls} balls.`;
+      }
+    }
+
+    if (/\btop\s*3\b|\btop\s*three\b/i.test(q)) {
+      const top3 = facts.rankedBatters
+        .slice(0, 3)
+        .map((b) => `${b.rank}. ${b.name} (${b.runs} off ${b.balls})`)
+        .join(', ');
+      return `Top scorers so far: ${top3}.`;
+    }
+
+    const top = facts.overallTopScorer!;
     return `The top scorer so far is ${top.name} (${top.team}) with ${top.runs} runs off ${top.balls} balls.`;
   }
 
   if (q.includes('best bowler') || q.includes('most wicket') || q.includes('top bowler') || q.includes('wickets')) {
-    const topBw = facts.overallBestBowler;
-    if (!topBw) return 'No bowling stats are recorded yet.';
+    if (facts.rankedBowlers.length === 0) return 'No bowling stats are recorded yet.';
+    const ordinalMatch = q.match(/\b(2nd|second|3rd|third)\b/i);
+    if (ordinalMatch) {
+      const rank = /2nd|second/i.test(ordinalMatch[0]) ? 2 : 3;
+      const picked = facts.rankedBowlers[rank - 1];
+      if (!picked) {
+        return `Only ${facts.rankedBowlers.length} bowler(s) have bowled so far.`;
+      }
+      return `The #${rank} bowler so far is ${picked.name} (${picked.team}) with ${picked.wickets} wicket(s) for ${picked.runs} runs in ${picked.overs} overs.`;
+    }
+    const topBw = facts.overallBestBowler!;
     return `The leading bowler so far is ${topBw.name} (${topBw.team}) with ${topBw.wickets} wicket(s) for ${topBw.runs} runs in ${topBw.overs} overs.`;
   }
 

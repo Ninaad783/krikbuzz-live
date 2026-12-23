@@ -14,6 +14,7 @@ export class MatchSimulator {
   private stepping = false;
   private resetPendingUntil = 0;
   private commentaryInFlight = new Set<string>();
+  private lastLlmCommentaryAt = 0;
 
   constructor(
     private readonly repo: MatchRepository,
@@ -148,9 +149,20 @@ export class MatchSimulator {
     if (this.stopped || ball.commentary || this.commentaryInFlight.has(ball.id)) return;
     this.commentaryInFlight.add(ball.id);
     try {
-      const commentary = await generateBallCommentary(ball);
+      // Reserve LLM quota for Ask Krikbuzz AI, chat moderation, and key moments (4/6/Wicket <= 1 per 15s)
+      const isHighlight = ball.isWicket || ball.batterRuns >= 4;
+      const now = Date.now();
+      const allowLlm = isHighlight && now - this.lastLlmCommentaryAt >= 15_000;
+      if (allowLlm) {
+        this.lastLlmCommentaryAt = now;
+      }
+
+      const { buildDeterministicCommentary } = await import('../ai/commentary.js');
+      const commentary = allowLlm
+        ? await generateBallCommentary(ball)
+        : buildDeterministicCommentary(ball);
       if (this.stopped) return;
-      const provider = process.env.GEMINI_API_KEY
+      const provider = allowLlm && process.env.GEMINI_API_KEY
         ? 'gemini'
         : process.env.GROQ_API_KEY
           ? 'groq'
