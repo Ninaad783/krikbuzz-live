@@ -146,17 +146,17 @@ export function AskMatchPanel({ matchId, token }: AskMatchPanelProps) {
     <section
       data-ask-ai-section
       aria-label="Ask the Match AI"
-      className="flex flex-col rounded-xl border border-slate-800 bg-slate-900/75 p-4 transition"
+      className="flex flex-col rounded-xl border border-[#DCE6DF] bg-white p-4 shadow-xs transition"
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Bot className="h-4 w-4 text-emerald-400" aria-hidden="true" />
-          <h3 className="font-display text-sm font-bold text-white">Ask Krikbuzz AI</h3>
+          <Bot className="h-4 w-4 text-[#149A5B]" aria-hidden="true" />
+          <h3 className="font-display text-sm font-bold text-[#0F3D2E]">Ask Krikbuzz AI</h3>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-300 ring-1 ring-emerald-500/30">
+        <div className="flex items-center gap-1.5">
+          <span className="inline-flex items-center gap-1 rounded-full bg-[#E6F7EE] px-2 py-0.5 text-[10px] font-semibold text-[#0F6E42] ring-1 ring-[#149A5B]/30">
             <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-            100% Data-Grounded
+            Data-Grounded
           </span>
           <button
             type="button"
@@ -164,10 +164,10 @@ export function AskMatchPanel({ matchId, token }: AskMatchPanelProps) {
             aria-pressed={speakOut}
             aria-label={speakOut ? 'Mute AI voice read-aloud' : 'Enable AI voice read-aloud'}
             title={speakOut ? 'AI voice ON — click to mute' : 'AI voice muted — click to enable'}
-            className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium transition ${
+            className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold transition ${
               speakOut
-                ? 'bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-500/40'
-                : 'bg-slate-800 text-slate-400 hover:text-slate-200'
+                ? 'bg-[#E6F7EE] text-[#0F6E42] ring-1 ring-[#149A5B]/40'
+                : 'border border-[#DCE6DF] bg-[#F8FBF9] text-[#4E685C] hover:text-[#0F3D2E]'
             }`}
           >
             {speakOut ? (
@@ -192,7 +192,7 @@ export function AskMatchPanel({ matchId, token }: AskMatchPanelProps) {
             key={s}
             type="button"
             onClick={() => void submitQuestion(s)}
-            className="rounded-full border border-slate-700/80 bg-slate-800/70 px-2.5 py-1 text-[11px] text-slate-300 transition hover:border-emerald-500/50 hover:text-white"
+            className="rounded-full border border-[#CBE2D4] bg-[#E6F7EE]/70 px-2.5 py-1 text-[11px] font-medium text-[#0F3D2E] transition hover:border-[#149A5B] hover:bg-[#E6F7EE]"
           >
             {s}
           </button>
@@ -208,7 +208,7 @@ export function AskMatchPanel({ matchId, token }: AskMatchPanelProps) {
           onChange={(e) => setQuestion(e.target.value)}
           placeholder="Ask any stat from this match…"
           aria-label="Ask a question about the match"
-          className="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100 placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+          className="min-w-0 flex-1 rounded-lg border border-[#C7D8CD] bg-[#F8FBF9] px-3 py-2 text-xs text-[#0F241B] placeholder-[#6B8276] focus:border-[#149A5B] focus:bg-white focus:outline-none"
         />
         <button
           type="button"
@@ -217,8 +217,8 @@ export function AskMatchPanel({ matchId, token }: AskMatchPanelProps) {
           title={speechSupported ? 'Voice Ask the Match' : 'Voice input unsupported'}
           className={`inline-flex items-center justify-center rounded-lg px-2.5 py-2 text-xs transition ${
             listening
-              ? 'animate-pulse bg-rose-500 text-white'
-              : 'border border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700'
+              ? 'animate-pulse bg-rose-600 text-white'
+              : 'border border-[#C7D8CD] bg-[#F8FBF9] text-[#355245] hover:bg-[#E6F7EE]'
           }`}
         >
           {listening ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
@@ -227,14 +227,14 @@ export function AskMatchPanel({ matchId, token }: AskMatchPanelProps) {
           type="submit"
           disabled={loading}
           aria-label="Ask AI"
-          className="inline-flex items-center justify-center rounded-lg bg-emerald-500 px-3 py-2 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-50"
+          className="inline-flex items-center justify-center rounded-lg bg-[#149A5B] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#0F7E4A] disabled:opacity-50"
         >
           <Send className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
       </form>
 
       {error && (
-        <div role="alert" className="mt-2 text-xs text-rose-400">
+        <div role="alert" className="mt-2 text-xs font-medium text-rose-600">
           {error}
         </div>
       )}
@@ -242,23 +242,23 @@ export function AskMatchPanel({ matchId, token }: AskMatchPanelProps) {
       {/* Answers */}
       <div className="mt-3 max-h-[240px] space-y-2.5 overflow-y-auto" aria-live="polite">
         {loading && (
-          <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-3 text-xs text-slate-400">
+          <div className="rounded-lg border border-[#DCE6DF] bg-[#F8FBF9] p-3 text-xs text-[#4E685C]">
             Checking stored ball-by-ball records…
           </div>
         )}
         {history.map((turn) => (
           <div
             key={turn.id}
-            className="rounded-lg border border-slate-800 bg-slate-950/70 p-3 text-xs"
+            className="rounded-lg border border-[#DCE6DF] bg-[#F8FBF9] p-3 text-xs"
           >
-            <div className="font-semibold text-emerald-300">Q: {turn.question}</div>
-            <p className="mt-1 leading-relaxed text-slate-200">{turn.answer}</p>
-          <div className="mt-1 flex items-center gap-1.5 text-[10px] text-slate-500">
+            <div className="font-semibold text-[#0F3D2E]">Q: {turn.question}</div>
+            <p className="mt-1 leading-relaxed text-[#1C382B]">{turn.answer}</p>
+            <div className="mt-1.5 flex items-center gap-1.5 text-[10px]">
               <span
-                className={`rounded px-1.5 py-0.5 font-medium ${
+                className={`rounded px-1.5 py-0.5 font-semibold ${
                   turn.provider === 'llm-verified'
-                    ? 'bg-violet-500/15 text-violet-300'
-                    : 'bg-slate-800 text-slate-400'
+                    ? 'bg-[#FEF7E0] text-[#8A5A00] ring-1 ring-[#F2B738]/40'
+                    : 'bg-[#E6F7EE] text-[#0F6E42]'
                 }`}
               >
                 {turn.provider === 'llm-verified' ? 'Gemini AI · Data-Verified' : turn.provider}

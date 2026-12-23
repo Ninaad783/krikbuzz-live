@@ -321,7 +321,7 @@ export function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#070b14] text-slate-100">
+    <div className="min-h-screen bg-[#F4F8F5] text-[#0F241B]">
       <Header
         currentPath={currentPath}
         onNavigate={navigate}
@@ -340,9 +340,9 @@ export function App() {
       {!isOnline && (
         <div
           role="status"
-          className="border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-center text-xs text-amber-200"
+          className="border-b border-amber-300 bg-[#FEF3C7] px-4 py-2 text-center text-xs text-[#92400E]"
         >
-          <span className="inline-flex items-center gap-1.5 font-medium">
+          <span className="inline-flex items-center gap-1.5 font-semibold">
             <WifiOff className="h-3.5 w-3.5" aria-hidden="true" />
             You are offline — showing the last cached scorecard. Missed balls will sync automatically when you reconnect.
           </span>
@@ -369,16 +369,16 @@ export function App() {
           <NotFoundPage onNavigate={navigate} />
         ) : loading && !matchState ? (
           <div className="space-y-4">
-            <div className="h-48 animate-pulse rounded-2xl bg-slate-900" />
-            <div className="h-64 animate-pulse rounded-2xl bg-slate-900" />
+            <div className="h-48 animate-pulse rounded-2xl bg-[#E4EDE7]" />
+            <div className="h-64 animate-pulse rounded-2xl bg-white" />
           </div>
         ) : loadError && !matchState ? (
-          <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-6 text-center">
-            <p className="text-sm text-rose-200">{loadError}</p>
+          <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-center">
+            <p className="text-sm font-medium text-rose-700">{loadError}</p>
             <button
               type="button"
               onClick={() => void refreshMatchState()}
-              className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950"
+              className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-[#149A5B] px-4 py-2 text-xs font-semibold text-white"
             >
               <RefreshCw className="h-3.5 w-3.5" /> Retry
             </button>
@@ -398,7 +398,7 @@ export function App() {
                 <div
                   role="tablist"
                   aria-label="Match views"
-                  className="hidden gap-1.5 rounded-xl border border-slate-800 bg-slate-900/70 p-1 lg:flex"
+                  className="hidden gap-1.5 rounded-xl border border-[#DCE6DF] bg-white p-1 shadow-xs lg:flex"
                 >
                   {(
                     [
@@ -418,8 +418,8 @@ export function App() {
                         onClick={() => setDesktopTab(t.id)}
                         className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition ${
                           active
-                            ? 'bg-emerald-500 text-slate-950 shadow-sm'
-                            : 'text-slate-300 hover:bg-slate-800'
+                            ? 'bg-[#149A5B] text-white shadow-xs'
+                            : 'text-[#4E685C] hover:bg-[#E6F7EE] hover:text-[#0F3D2E]'
                         }`}
                       >
                         <Icon className="h-3.5 w-3.5" aria-hidden="true" />
@@ -499,7 +499,7 @@ export function App() {
       {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-800 bg-[#070b14]/95 backdrop-blur-md lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-[#DCE6DF] bg-white/95 backdrop-blur-md lg:hidden"
       >
         <div className="grid grid-cols-5">
           {(
@@ -518,8 +518,8 @@ export function App() {
                 key={item.id}
                 type="button"
                 onClick={() => setMobileTab(item.id)}
-                className={`flex flex-col items-center justify-center gap-0.5 py-2.5 text-[11px] font-medium transition ${
-                  active ? 'text-emerald-400' : 'text-slate-400 hover:text-slate-200'
+                className={`flex flex-col items-center justify-center gap-0.5 py-2.5 text-[11px] font-semibold transition ${
+                  active ? 'text-[#149A5B]' : 'text-[#5A7568] hover:text-[#0F3D2E]'
                 }`}
               >
                 <Icon className="h-4 w-4" aria-hidden="true" />
