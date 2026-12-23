@@ -126,7 +126,7 @@ export function AskMatchPanel({ matchId, token }: AskMatchPanelProps) {
 
   return (
     <section
-      id="ask-krikbuzz-ai"
+      data-ask-ai-section
       aria-label="Ask the Match AI"
       className="flex flex-col rounded-xl border border-slate-800 bg-slate-900/75 p-4 transition"
     >
@@ -171,7 +171,7 @@ export function AskMatchPanel({ matchId, token }: AskMatchPanelProps) {
       {/* Input + Bonus Voice Mic */}
       <form onSubmit={handleForm} className="mt-3 flex gap-2">
         <input
-          id="ask-ai-input"
+          data-ask-ai-input
           type="text"
           value={question}
           onChange={(e) => setQuestion(e.target.value)}

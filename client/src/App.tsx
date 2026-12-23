@@ -310,11 +310,14 @@ export function App() {
     }
     setMobileTab('ask');
     window.setTimeout(() => {
-      const section = document.getElementById('ask-krikbuzz-ai');
-      section?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      const input = document.getElementById('ask-ai-input') as HTMLInputElement | null;
-      input?.focus();
-    }, 60);
+      const sections = Array.from(document.querySelectorAll<HTMLElement>('[data-ask-ai-section]'));
+      const visibleSection = sections.find((el) => el.offsetParent !== null);
+      visibleSection?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+      const inputs = Array.from(document.querySelectorAll<HTMLInputElement>('[data-ask-ai-input]'));
+      const visibleInput = inputs.find((el) => el.offsetParent !== null);
+      visibleInput?.focus();
+    }, 80);
   }
 
   return (
