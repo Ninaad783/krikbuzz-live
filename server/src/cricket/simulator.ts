@@ -9,6 +9,7 @@ import { PushService } from '../realtime/push.js';
 export class MatchSimulator {
   private timer: NodeJS.Timeout | null = null;
   private running = false;
+  private stopped = false;
   private paused = false;
   private stepping = false;
   private resetPendingUntil = 0;
@@ -24,6 +25,7 @@ export class MatchSimulator {
 
   start(): void {
     if (this.timer) return;
+    this.stopped = false;
     this.running = true;
     // Emit first ball promptly on boot so live clients don't wait idle if empty
     void this.tick();
@@ -33,6 +35,7 @@ export class MatchSimulator {
   }
 
   stop(): void {
+    this.stopped = true;
     if (this.timer) {
       clearInterval(this.timer);
       this.timer = null;
@@ -142,10 +145,11 @@ export class MatchSimulator {
   }
 
   private async attachCommentaryAsync(ball: BallRecord): Promise<void> {
-    if (ball.commentary || this.commentaryInFlight.has(ball.id)) return;
+    if (this.stopped || ball.commentary || this.commentaryInFlight.has(ball.id)) return;
     this.commentaryInFlight.add(ball.id);
     try {
       const commentary = await generateBallCommentary(ball);
+      if (this.stopped) return;
       const provider = process.env.GEMINI_API_KEY
         ? 'gemini'
         : process.env.GROQ_API_KEY
@@ -158,6 +162,7 @@ export class MatchSimulator {
         seq: ball.seq,
         provider,
       });
+      if (this.stopped) return;
       await this.pubsub.publish(this.matchId, {
         type: 'commentary',
         matchId: this.matchId,
@@ -166,7 +171,9 @@ export class MatchSimulator {
         commentary,
       });
     } catch (err) {
-      console.warn('[ai-commentary] failed:', (err as Error).message);
+      if (!this.stopped) {
+        console.warn('[ai-commentary] failed:', (err as Error).message);
+      }
     } finally {
       this.commentaryInFlight.delete(ball.id);
     }
