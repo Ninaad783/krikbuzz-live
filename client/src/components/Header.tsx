@@ -19,6 +19,7 @@ interface HeaderProps {
   wsStatus: 'connected' | 'connecting' | 'offline';
   isOnline: boolean;
   aiProvider: string;
+  onFocusAi: () => void;
   notificationsEnabled: boolean;
   onToggleNotifications: () => void;
   user: User | null;
@@ -32,6 +33,7 @@ export function Header({
   wsStatus,
   isOnline,
   aiProvider,
+  onFocusAi,
   notificationsEnabled,
   onToggleNotifications,
   user,
@@ -121,13 +123,16 @@ export function Header({
         </div>
 
         <div className="flex items-center gap-2">
-          {/* AI Provider badge */}
-          <span
-            title={`AI engine: ${aiProvider}`}
-            className={`hidden items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium ring-1 lg:inline-flex ${
+          {/* AI Provider button — jumps to Ask Krikbuzz AI */}
+          <button
+            type="button"
+            onClick={onFocusAi}
+            title={`Ask Krikbuzz AI (${aiProvider})`}
+            aria-label="Jump to Ask Krikbuzz AI"
+            className={`hidden cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium ring-1 transition focus-visible:outline-2 focus-visible:outline-violet-400 lg:inline-flex ${
               aiProvider !== 'deterministic'
-                ? 'bg-violet-500/15 text-violet-300 ring-violet-500/30'
-                : 'bg-slate-800 text-slate-400 ring-slate-700'
+                ? 'bg-violet-500/15 text-violet-300 ring-violet-500/30 hover:bg-violet-500/25'
+                : 'bg-slate-800 text-slate-300 ring-slate-700 hover:bg-slate-700'
             }`}
           >
             <Sparkles className="h-3 w-3" aria-hidden="true" />
@@ -137,8 +142,8 @@ export function Header({
                 ? 'Groq AI Live'
                 : aiProvider === 'openrouter'
                   ? 'OpenRouter AI'
-                  : 'Grounded Engine'}
-          </span>
+                  : 'Ask Match AI'}
+          </button>
 
           {/* Connection status badge */}
           <div

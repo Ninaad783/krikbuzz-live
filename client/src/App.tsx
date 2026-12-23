@@ -304,6 +304,19 @@ export function App() {
     clearAuthSession();
   }
 
+  function handleFocusAi() {
+    if (currentPath !== '/') {
+      navigate('/');
+    }
+    setMobileTab('ask');
+    window.setTimeout(() => {
+      const section = document.getElementById('ask-krikbuzz-ai');
+      section?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const input = document.getElementById('ask-ai-input') as HTMLInputElement | null;
+      input?.focus();
+    }, 60);
+  }
+
   return (
     <div className="min-h-screen bg-[#070b14] text-slate-100">
       <Header
@@ -312,6 +325,7 @@ export function App() {
         wsStatus={wsStatus}
         isOnline={isOnline}
         aiProvider={aiProvider}
+        onFocusAi={handleFocusAi}
         notificationsEnabled={notificationsEnabled}
         onToggleNotifications={() => void handleToggleNotifications()}
         user={user}
